@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bloodapp-network-policy
+spec:
+  podSelector:
+    matchLabels:
+      app: bloodapp
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector: # Fixed: PodSelector is now a peer, not nested
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+      podSelector: 
+        matchLabels:
+          app.kubernetes.io/name: ingress-nginx
+          app.kubernetes.io/component: controller
+    ports:
+    - protocol: TCP
+      port: 80
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: mysqldb
+    ports:
+    - protocol: TCP
+      port: 3306
+  - to: # Fixed: This was incorrectly nested inside the MySQL rule
+    - podSelector: # Fixed: Use podSelector/namespaceSelector, not nodeSelector
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: UDP
+      port: 53
+
